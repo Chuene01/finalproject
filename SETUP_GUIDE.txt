@@ -1,0 +1,228 @@
+# 🚀 COMPLETE SETUP & SUBMISSION GUIDE
+# Cars Dealership - IBM Full Stack Capstone
+
+================================================================
+## STEP 1: PUSH CODE TO YOUR GITHUB REPO
+================================================================
+
+# On your computer, clone your empty repo then copy all these files:
+git clone https://github.com/YOUR_USERNAME/YOUR_REPO_NAME
+cd YOUR_REPO_NAME
+
+# Copy all the project files in, then:
+git add .
+git commit -m "Initial project setup - Cars Dealership Capstone"
+git push origin main
+
+
+================================================================
+## STEP 2: SET UP DJANGO (Task 2 - django_server output)
+================================================================
+
+cd server
+pip install virtualenv
+virtualenv djangoenv
+source djangoenv/bin/activate      # Mac/Linux
+# OR: djangoenv\Scripts\activate   # Windows
+
+pip install -U -r requirements.txt
+
+python3 manage.py makemigrations
+python3 manage.py migrate
+
+# Create superuser (for Tasks 12 & 13 - admin screenshots)
+python3 manage.py createsuperuser
+# Username: root  |  Password: root1234  (or whatever you choose)
+
+# START DJANGO SERVER - copy this terminal output for Task 2
+python3 manage.py runserver
+# Save the output as file named: django_server
+
+# Django runs at: http://127.0.0.1:8000
+
+
+================================================================
+## STEP 3: SET UP NODE.JS + MONGODB (Docker)
+================================================================
+
+cd database
+docker build . -t nodeapp
+docker-compose up
+
+# Node.js backend runs at: http://localhost:3030
+
+
+================================================================
+## STEP 4: BUILD REACT FRONTEND
+================================================================
+
+cd server/frontend
+npm install
+npm run build
+
+# This generates server/frontend/static/bundle.js
+
+
+================================================================
+## STEP 5: DEPLOY SENTIMENT ANALYZER (IBM Code Engine)
+================================================================
+
+# In IBM Cloud IDE terminal:
+cd server/djangoapp/microservices
+
+docker build . -t us.icr.io/${SN_ICR_NAMESPACE}/senti_analyzer
+docker push us.icr.io/${SN_ICR_NAMESPACE}/senti_analyzer
+
+# Deploy on Code Engine via the IBM Skills Network Toolbox
+# Get the URL and update server/.env:
+#   sentiment_analyzer_url=https://YOUR-SENTI-URL.codeengine.appdomain.cloud
+#   backend_url=http://localhost:3030
+
+
+================================================================
+## STEP 6: COLLECT CURL OUTPUTS (Tasks 5,6,8,9,10,11,14,15,16)
+================================================================
+
+# While Django + Node.js are both running:
+
+# --- Task 5: loginuser ---
+curl -X POST http://127.0.0.1:8000/api/login/ \
+  -H "Content-Type: application/json" \
+  -d '{"userName":"root","password":"root1234"}'
+# Save this command + output as file named: loginuser
+
+# --- Task 6: logoutuser ---
+curl -X GET http://127.0.0.1:8000/api/logout/
+# Save this command + output as file named: logoutuser
+
+# --- Task 8: getdealerreviews ---
+curl -X GET http://127.0.0.1:8000/api/review/dealer/1/
+# Save as file named: getdealerreviews
+
+# --- Task 9: getalldealers ---
+curl -X GET http://127.0.0.1:8000/api/get_dealers/
+# Save as file named: getalldealers
+
+# --- Task 10: getdealerbyid ---
+curl -X GET http://127.0.0.1:8000/api/dealer/1/
+# Save as file named: getdealerbyid
+
+# --- Task 11: getdealersbyState ---
+curl -X GET http://127.0.0.1:8000/api/get_dealers/Kansas/
+# Save as file named: getdealersbyState
+
+# --- Task 14 & 15: getallcarmakes ---
+curl -X GET http://127.0.0.1:8000/api/get_cars/
+# Save as file named: getallcarmakes
+
+# --- Task 16: analyzereview ---
+curl -X GET https://YOUR-SENTI-URL.codeengine.appdomain.cloud/analyze/Fantastic%20services
+# OR locally: curl -X GET http://localhost:5050/analyze/Fantastic%20services
+# Save as file named: analyzereview
+
+
+================================================================
+## STEP 7: TAKE SCREENSHOTS
+================================================================
+
+# Task 12 - admin_login.png
+# → Go to http://127.0.0.1:8000/admin/ → login as root → screenshot
+
+# Task 13 - admin_logout.png
+# → Click "LOG OUT" in admin → screenshot confirmation
+
+# Task 17 - get_dealers.png
+# → Go to http://127.0.0.1:8000/ (NOT logged in) → screenshot
+
+# Task 18 - get_dealers_loggedin.png
+# → Login, go back to http://127.0.0.1:8000/ → screenshot
+# Must show: "Review Dealer" button + username + URL in address bar
+
+# Task 19 - dealersbystate.png
+# → On home page, filter by "Kansas" → screenshot
+# Must show URL like: http://127.0.0.1:8000/?state=Kansas
+
+# Task 20 - dealer_id_reviews.png
+# → Click on any dealer → screenshot of dealer page with reviews
+# Must show endpoint in address bar: http://127.0.0.1:8000/dealer/1/
+
+# Task 21 - dealership_review_submission.png
+# → Go to Post Review for a dealer, fill it in, BEFORE clicking Submit → screenshot
+
+# Task 22 - added_review.png
+# → After submitting, go back to dealer page and screenshot the new review
+
+
+================================================================
+## STEP 8: DEPLOY TO KUBERNETES / IBM CLOUD (Tasks 24-28)
+================================================================
+
+# Build Docker image for Django app
+# Create a Dockerfile in /server/:
+
+cat > server/Dockerfile << 'EOF'
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+EXPOSE 8000
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+EOF
+
+# Then in IBM Cloud Code Engine CLI:
+cd server
+docker build . -t us.icr.io/${SN_ICR_NAMESPACE}/dealership
+docker push us.icr.io/${SN_ICR_NAMESPACE}/dealership
+
+# Deploy on Code Engine → get deployment URL
+# Save URL as file named: deploymentURL
+
+# Then take screenshots:
+# Task 25 - deployed_landingpage.png → YOUR_URL in browser
+# Task 26 - deployed_loggedin.png → Logged in on YOUR_URL (show username)
+# Task 27 - deployed_dealer_detail.png → Dealer detail page on YOUR_URL
+# Task 28 - deployed_add_review.png → Review visible on YOUR_URL
+
+
+================================================================
+## STEP 9: CAPTURE CI/CD OUTPUT (Task 23 - CICD file)
+================================================================
+
+# After pushing to GitHub:
+# Go to your repo → Actions tab
+# Click on the latest workflow run
+# Click on a job → copy ALL the terminal output
+# Save as file named: CICD
+
+
+================================================================
+## GITHUB URLs YOU'LL NEED FOR SUBMISSION
+================================================================
+
+# Task 1 - README.md URL:
+https://github.com/YOUR_USERNAME/YOUR_REPO/blob/main/README.md
+
+# Task 3 - About.html URL:
+https://github.com/YOUR_USERNAME/YOUR_REPO/blob/main/server/frontend/static/About.html
+
+# Task 4 - Contact.html URL:
+https://github.com/YOUR_USERNAME/YOUR_REPO/blob/main/server/frontend/static/Contact.html
+
+# Task 7 - Register.jsx URL:
+https://github.com/YOUR_USERNAME/YOUR_REPO/blob/main/server/frontend/src/components/Register/Register.jsx
+
+
+================================================================
+## QUICK CHECKLIST
+================================================================
+
+[ ] Step 1: Code pushed to GitHub
+[ ] Step 2: Django running - saved django_server output
+[ ] Step 3: Docker (Node+Mongo) running
+[ ] Step 4: React built (bundle.js exists)
+[ ] Step 5: Sentiment analyzer deployed to Code Engine
+[ ] Step 6: All 8 cURL commands run and saved
+[ ] Step 7: All 8+ screenshots taken with correct filenames
+[ ] Step 8: Django deployed to IBM Cloud - deploymentURL saved + 4 deployed screenshots
+[ ] Step 9: GitHub Actions workflow run - CICD output saved
